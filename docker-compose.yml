@@ -1,0 +1,33 @@
+version: '3.8'
+
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@db:5432/secrets_db
+      - MASTER_ENCRYPTION_KEY=iLJOiQoerf963xeZZwvAT019bJEubjmTUzch5D+Uydk=
+      # Seed values for initial startup script
+      - SEED_READONLY_KEY=my-readonly-secret
+      - SEED_READWRITE_KEY=my-readwrite-secret
+      - SEED_ADMIN_KEY=my-admin-secret
+    depends_on:
+      db:
+        condition: service_healthy
+    command: >
+      bash -c "python seed.py && uvicorn main:app --host 0.0.0.0 --port 8000"
+
+  db:
+    image: postgres:15
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=secrets_db
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
